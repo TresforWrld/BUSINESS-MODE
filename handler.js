@@ -2,6 +2,8 @@
 /* BUSINESS-MODE message routing: business commands + assistant only.
  * No general-bot commands — customers get the assistant, the owner gets
  * .business setup/management. */
+const fs = require('fs');
+const path = require('path');
 const settings = require('./settings');
 const { getMessageText } = require('./lib/downloadOptions');
 const {
@@ -28,6 +30,25 @@ const MENU = (p) => [
   '',
   `${p}transcribe — reply to a voice note to get its text`,
 ].join('\n');
+
+/* Menu header image: the yellow BUSINESS-MODE profile logo.
+ * Prefer assets/profile.jpg; fall back to the JPEG embedded in
+ * assets/profile.svg (the copy that ships in the GitHub repo), so
+ * .menu sends the image on any host. Cached after first load. */
+let menuImageCache;
+function menuImage() {
+  if (menuImageCache !== undefined) return menuImageCache;
+  try {
+    menuImageCache = fs.readFileSync(path.join(__dirname, 'assets', 'profile.jpg'));
+  } catch (_) {
+    try {
+      const svg = fs.readFileSync(path.join(__dirname, 'assets', 'profile.svg'), 'utf8');
+      const m = svg.match(/data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/);
+      menuImageCache = m ? Buffer.from(m[1], 'base64') : null;
+    } catch (_) { menuImageCache = null; }
+  }
+  return menuImageCache;
+}
 
 function isOwnerMessage(message, senderId) {
   if (message?.key?.fromMe) return true;
@@ -59,10 +80,16 @@ async function handleMessage(sock, message) {
     const rest = restParts.join(' ');
     const react = (emoji) => sock.sendMessage(chatId, { react: { text: emoji, key: message.key } }).catch(() => {});
     switch (cmd) {
-      case 'menu': case 'help': case 'start':
+      case 'menu': case 'help': case 'start': {
         await react('💼');
-        await sock.sendMessage(chatId, { text: MENU(p) }, { quoted: message });
+        const image = menuImage();
+        if (image) {
+          await sock.sendMessage(chatId, { image, caption: MENU(p) }, { quoted: message });
+        } else {
+          await sock.sendMessage(chatId, { text: MENU(p) }, { quoted: message });
+        }
         return true;
+      }
       case 'ping':
         await sock.sendMessage(chatId, { text: '💼 BUSINESS-MODE is online.' }, { quoted: message });
         return true;
@@ -102,4 +129,4 @@ async function handleMessage(sock, message) {
   return false;
 }
 
-module.exports = { handleMessage, isOwnerMessage, MENU };
+module.exports = { handleMessage, isOwnerMessage, MENU, menuImage };

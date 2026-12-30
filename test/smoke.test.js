@@ -25,7 +25,9 @@ const { handleMessage } = require('../handler');
   const custMsg = (text) => ({ key: { remoteJid: '260977777777@s.whatsapp.net', fromMe: false, id: '2' }, message: { conversation: text }, pushName: 'Customer' });
 
   await handleMessage(sock, ownerMsg('.menu'));
-  assert(sent.some(s => String(s.content.text || '').includes('BUSINESS-MODE')), 'menu');
+  assert(sent.some(s => Buffer.isBuffer(s.content.image) && s.content.image.length > 1000
+    && s.content.image[0] === 0xff && s.content.image[1] === 0xd8
+    && String(s.content.caption || '').includes('BUSINESS-MODE')), 'menu image + caption');
   await handleMessage(sock, ownerMsg('.business set name Test Shop'));
   await handleMessage(sock, ownerMsg('.business catalogue add Haircut | K50 | Clean cut'));
   await handleMessage(sock, ownerMsg('.business on'));
