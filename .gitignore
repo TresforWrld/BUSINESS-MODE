@@ -1,0 +1,6 @@
+node_modules/
+session/
+sessions/
+data/business.json
+.env
+*.log
