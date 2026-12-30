@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/profile.svg" alt="BUSINESS-MODE profile" width="220"></p>
+
 # 💼 BUSINESS-MODE
 
 **A WhatsApp bot strictly for business** — an assistant for business owners who
