@@ -28,6 +28,16 @@ async function start() {
   const { Boom } = require('@hapi/boom');
 
   const sessionDir = process.env.SESSION_DIR || path.join(__dirname, 'session');
+  // SESSION_ID (from the ANICADE Bots Telegram linker): restore creds so the
+  // bot starts already linked, no console pairing code needed.
+  if (process.env.SESSION_ID && !fs.existsSync(path.join(sessionDir, 'creds.json'))) {
+    try {
+      const raw = String(process.env.SESSION_ID).replace(/^BUSINESS-MODE:~?/, '');
+      fs.mkdirSync(sessionDir, { recursive: true });
+      fs.writeFileSync(path.join(sessionDir, 'creds.json'), Buffer.from(raw, 'base64'));
+      console.log('[SESSION] Restored creds from SESSION_ID');
+    } catch (e) { console.warn('[SESSION] Invalid SESSION_ID:', e?.message || e); }
+  }
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
   let version;
   try { ({ version } = await fetchLatestBaileysVersion()); } catch (_) {}
