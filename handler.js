@@ -61,7 +61,7 @@ function isOwnerMessage(message, senderId) {
 
 async function handleMessage(sock, message) {
   const chatId = message?.key?.remoteJid;
-  if (!chatId || chatId === 'status@broadcast' || chatId.endsWith('@newsletter')) return false;
+  if (!chatId || chatId === 'status@broadcast' || chatId.endsWith('@newsletter') || chatId.endsWith('@g.us')) return false;
   const senderId = message.key.participant || chatId;
   const text = getMessageText(message);
   const owner = isOwnerMessage(message, senderId);
